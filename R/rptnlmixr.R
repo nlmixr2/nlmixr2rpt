@@ -694,6 +694,9 @@ return(res)}
 #'@examples
 #' res = eval_str(estr="ls()")
 eval_str  <- function(estr="", fit=NULL){
+  if(!is.character(estr) || length(estr) != 1L || is.na(estr)){
+    return(estr)
+  }
 
   res =
     tryCatch(
@@ -785,7 +788,7 @@ fetch_option  <- function(rptdetails, option=NULL, fit=NULL, verbose=TRUE){
     }
     value = output_dir
   } else if(option == "resolution"){
-    if(is.null(rptdetails[["options"]][["output_dir"]])){
+    if(is.null(rptdetails[["options"]][["resolution"]])){
       msgs = c(msgs, "rptdetails does not contain a resolution specification")
       msgs = c(msgs, "options:")
       msgs = c(msgs, paste0("  resolution: 300 "))
