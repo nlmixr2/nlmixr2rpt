@@ -208,3 +208,44 @@ test_that("gen_pest_table reports a labelled fit with a non-mu-referenced eta", 
   expect_true(res$isgood)
   expect_identical(res$df[[1]]$Parameter, c("Ka (1/hr)", "CL (L/hr)", "tv", "add.sd", "eta.ka"))
 })
+
+test_that("fetch_option defaults missing resolution when output_dir is set", {
+  rptdetails = list(options = list(output_dir = "file.path(tempdir(), 'out')"))
+  res = suppressMessages(fetch_option(rptdetails, option = "resolution", verbose = FALSE))
+  expect_true(res$isgood)
+  expect_equal(res$value, 300)
+
+  rptdetails_num = list(options = list(output_dir = tempdir(), resolution = 150))
+  res_num = fetch_option(rptdetails_num, option = "resolution", verbose = FALSE)
+  expect_true(res_num$isgood)
+  expect_equal(res_num$value, 150)
+
+  rptdetails_expr = list(options = list(output_dir = tempdir(), resolution = "150 * 2"))
+  res_expr = fetch_option(rptdetails_expr, option = "resolution", verbose = FALSE)
+  expect_true(res_expr$isgood)
+  expect_equal(res_expr$value, 300)
+})
+
+test_that("report_fit succeeds when resolution option is omitted", {
+  y = yaml::read_yaml(rptyaml)
+  y$options$resolution = NULL
+  yf = tempfile(fileext = ".yaml")
+  on.exit(unlink(yf), add = TRUE)
+  yaml::write_yaml(y, yf)
+
+  res = suppressMessages(suppressWarnings(
+    report_fit(fit = fit, obnd = obnd_test, rptyaml = yf, verbose = FALSE)
+  ))
+  expect_true(res$isgood)
+})
+
+test_that("eval_str returns non-scalar-string inputs unchanged", {
+  expect_null(eval_str(NULL))
+  expect_identical(eval_str(300), 300)
+  expect_identical(eval_str(NA_character_), NA_character_)
+  expect_identical(eval_str(character(0)), character(0))
+  expect_identical(eval_str(c("1", "2")), c("1", "2"))
+  expect_identical(eval_str("1 + 2"), 3)
+  expect_identical(eval_str("fit$objf", fit = list(objf = 42)), 42)
+  expect_identical(eval_str("Compound Name"), "Compound Name")
+})
